@@ -12,9 +12,10 @@ module RubyLLM
         SIGNING_SERVICE = 'bedrock-mantle'
 
         # Mantle serves Claude on the Anthropic Messages API and everything
-        # else on one of the two OpenAI surfaces. Only these models answer on
-        # v1/responses; the rest of the non-Claude catalog answers on
-        # v1/chat/completions and rejects v1/responses outright.
+        # else on one of the two OpenAI surfaces. OpenAI's GPT models and
+        # these open-weight models answer on Responses; the rest of the
+        # non-Claude catalog answers on v1/chat/completions and rejects
+        # v1/responses outright.
         RESPONSES_MODELS = %w[
           google.gemma-4-26b-a4b
           google.gemma-4-31b
@@ -22,6 +23,11 @@ module RubyLLM
           openai.gpt-oss-20b
           openai.gpt-oss-120b
         ].freeze
+
+        # OpenAI's GPT models, as opposed to the open-weight gpt-oss ones.
+        def self.openai_gpt?(model_id)
+          model_id.start_with?('openai.') && !model_id.start_with?('openai.gpt-oss')
+        end
 
         def initialize(provider, model = nil)
           super
@@ -33,8 +39,7 @@ module RubyLLM
         # OpenAI's GPT models answer only under /openai/v1, and every other
         # model, gpt-oss included, only under /v1.
         def openai_api_path
-          id = @model&.id.to_s
-          id.start_with?('openai.') && !id.start_with?('openai.gpt-oss') ? 'openai/v1' : 'v1'
+          Mantle.openai_gpt?(@model&.id.to_s) ? 'openai/v1' : 'v1'
         end
 
         def sync_response(payload, additional_headers = {})
